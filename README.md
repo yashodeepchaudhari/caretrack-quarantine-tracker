@@ -1,5 +1,7 @@
 # CareTrack: Quarantine Centre Temperature & Discharge Tracker
 
+**Live demo:** https://caretrack-quarantine-tracker.vercel.app
+
 A working prototype for a 74-bed virus quarantine & treatment centre. It replaces the paper temperature journal with a shared, real-time view of:
 
 - **who still needs a temperature reading today** (nurses)
