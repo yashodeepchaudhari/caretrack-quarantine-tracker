@@ -116,7 +116,7 @@ function AdminBoard() {
               <span className="flex items-center justify-between gap-1">
                 <span className="font-semibold">{room}</span>
                 {bed === "confirmed" ? (
-                  <span aria-hidden className="text-[10px] font-semibold">✓ Go</span>
+                  <span aria-hidden className="text-[10px] font-semibold">✓ Ready</span>
                 ) : temp !== undefined ? (
                   <span className={cx("font-semibold tabular-nums", bed === "fever" ? "text-red-700" : "text-emerald-700")}>{temp.toFixed(1)}°</span>
                 ) : p ? (

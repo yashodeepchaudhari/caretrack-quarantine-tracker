@@ -214,11 +214,13 @@ export function AppShell({ roles, children }: { roles: Role[]; children: ReactNo
               <Link
                 key={n.href}
                 href={n.href}
-                className={cx("relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs font-medium", active ? "text-teal-800" : "text-slate-500")}
+                className={cx("flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs font-medium", active ? "text-teal-800" : "text-slate-500")}
               >
                 <span className={cx("h-1 w-8 rounded-full", active ? "bg-teal-700" : "bg-transparent")} aria-hidden />
-                {n.short}
-                <CountBadge badge={navBadge(n.href, state)} className="absolute right-[calc(50%-2.4rem)] top-1.5" />
+                <span className="flex items-center gap-1">
+                  {n.short}
+                  <CountBadge badge={navBadge(n.href, state)} />
+                </span>
               </Link>
             );
           })}

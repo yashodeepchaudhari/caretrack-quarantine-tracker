@@ -30,7 +30,7 @@ function Row({ p, children }: { p: Patient; children?: ReactNode }) {
       <span className="flex h-10 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-500">
         Room<b className="text-sm text-slate-900">{p.room}</b>
       </span>
-      <button onClick={() => ws.openPatient(p.id)} className="min-w-0 flex-1 text-left">
+      <button onClick={() => ws.openPatient(p.id)} className="min-w-0 flex-1 basis-48 text-left">
         <p className="truncate font-medium text-slate-900 hover:underline">{p.name}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <PatientStatusBadge state={state} patient={p} />
