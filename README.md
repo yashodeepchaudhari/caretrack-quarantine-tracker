@@ -24,7 +24,7 @@ Sign in from the landing page by choosing a demo staff member (no password).
 1. **Nurse** → record a normal temperature (e.g. `37.0`) for a patient tagged *Fever-free 2/3 days*.
 2. **Doctor** → the patient appears in *Ready for visit* and *Eligible for discharge*. Record the visit, then **Confirm discharge**.
 3. **Admin** → the patient appears in the *Discharge queue*. **Complete discharge** → the bed turns free and the dashboard updates.
-4. Use **Advance to next day** (yellow demo bar) to simulate the next day's rounds, or **Reset demo data** to start over.
+4. Use **Demo tools → Advance to next day** (top right) to simulate the next day's rounds, or **Reset demo data** to start over.
 
 ## Business rules (assumptions)
 
