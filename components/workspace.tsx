@@ -9,6 +9,7 @@ import {
   feverFreeStreak,
   feverStreak,
   hasProlongedFever,
+  isFever,
   lengthOfStay,
   readingOn,
   readingsFor,
@@ -153,6 +154,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   );
 }
 
+function SummaryCard({ label, value, sub, tone = "neutral" }: { label: string; value: string; sub?: string; tone?: "neutral" | "good" | "warning" | "critical" }) {
+  const subColor = { neutral: "text-slate-500", good: "text-emerald-700", warning: "text-amber-700", critical: "text-red-700" }[tone];
+  return (
+    <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">{value}</p>
+      {sub && <p className={cx("text-xs font-medium", subColor)}>{sub}</p>}
+    </div>
+  );
+}
+
 function PatientDrawer({ patient, onClose }: { patient: Patient; onClose: () => void }) {
   const { state, user } = useStore();
   const ws = useWorkspace();
@@ -162,6 +174,7 @@ function PatientDrawer({ patient, onClose }: { patient: Patient; onClose: () => 
   const todayReading = readingOn(state, patient.id, state.today);
   const todayVisit = visitOn(state, patient.id, state.today);
   const open = patient.status === "admitted";
+  const streak = feverFreeStreak(state, patient.id);
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onClick={onClose}>
@@ -223,6 +236,31 @@ function PatientDrawer({ patient, onClose }: { patient: Patient; onClose: () => 
         </div>
 
         <div className="space-y-4 p-5">
+          <div className="grid grid-cols-3 gap-3">
+            {open ? (
+              <>
+                <SummaryCard
+                  label="Today's temperature"
+                  value={todayReading ? `${todayReading.valueC.toFixed(1)} °C` : "Pending"}
+                  sub={todayReading ? (isFever(todayReading.valueC) ? "▲ Fever" : "✓ Normal") : "Not recorded yet"}
+                  tone={todayReading ? (isFever(todayReading.valueC) ? "critical" : "good") : "warning"}
+                />
+                <SummaryCard
+                  label="Fever-free streak"
+                  value={`${Math.min(streak, FEVER_FREE_DAYS_TO_DISCHARGE)} / ${FEVER_FREE_DAYS_TO_DISCHARGE} days`}
+                  sub={streak >= FEVER_FREE_DAYS_TO_DISCHARGE ? "✓ Meets discharge rule" : `${FEVER_FREE_DAYS_TO_DISCHARGE - streak} more needed`}
+                  tone={streak >= FEVER_FREE_DAYS_TO_DISCHARGE ? "good" : "neutral"}
+                />
+                <SummaryCard label="Length of stay" value={`Day ${lengthOfStay(state, patient) + 1}`} sub={`since ${formatShortDate(patient.admittedOn)}`} />
+              </>
+            ) : (
+              <>
+                <SummaryCard label="Outcome" value={patient.status === "discharged" ? "Recovered" : "Deceased"} sub={`by ${staffName(state, patient.closedBy)}`} />
+                <SummaryCard label="Closed on" value={patient.closedOn ? formatShortDate(patient.closedOn) : "—"} />
+                <SummaryCard label="Length of stay" value={`${lengthOfStay(state, patient)} days`} />
+              </>
+            )}
+          </div>
           <section className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
             <h3 className="mb-2 text-sm font-semibold text-slate-900">Temperature trend</h3>
             <TempChart readings={readings} />

@@ -5,7 +5,7 @@ import { Badge, Banner, Button, Card, EmptyState, ProgressBar, cx } from "@/comp
 import { useWorkspace } from "@/components/workspace";
 import { TOTAL_BEDS } from "@/lib/config";
 import { formatShortDate } from "@/lib/date";
-import { activePatients, awaitingAdminDischarge, awaitingDoctorConfirmation, freeRooms, staffName } from "@/lib/logic";
+import { activePatients, awaitingAdminDischarge, awaitingDoctorConfirmation, freeRooms, isFever, readingOn, staffName } from "@/lib/logic";
 import { useStore } from "@/lib/store";
 
 function AdminBoard() {
@@ -19,6 +19,12 @@ function AdminBoard() {
     .sort((a, b) => `${a.dischargeConfirmed!.date}${a.dischargeConfirmed!.time}`.localeCompare(`${b.dischargeConfirmed!.date}${b.dischargeConfirmed!.time}`));
   const overdue = queue.filter((p) => p.dischargeConfirmed!.date < state.today);
   const upcoming = patients.filter((p) => awaitingDoctorConfirmation(state, p));
+  const beds = Array.from({ length: TOTAL_BEDS }, (_, i) => i + 1).map((room) => {
+    const patient = byRoom.get(room);
+    const r = patient ? readingOn(state, patient.id, state.today) : undefined;
+    const bedState: BedState = !patient ? "free" : awaitingAdminDischarge(patient) ? "confirmed" : !r ? "pending" : isFever(r.valueC) ? "fever" : "normal";
+    return { room, patient, state: bedState, temp: r?.valueC };
+  });
 
   return (
     <>
@@ -93,42 +99,49 @@ function AdminBoard() {
         )}
       </Card>
 
-      <Card
-        title="Bed board"
-        action={
-          <div className="flex flex-wrap gap-3 text-xs text-slate-600">
-            <Legend className="bg-white ring-1 ring-slate-300" label="Occupied" />
-            <Legend className="bg-emerald-100 ring-1 ring-emerald-300" label="Free" />
-            <Legend className="bg-sky-100 ring-1 ring-sky-300" label="Discharge confirmed" />
-          </div>
-        }
-      >
+      <Card title="Bed board">
+        <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-600">
+          {BED_STATES.map((b) => (
+            <Legend key={b.id} className={b.swatch} label={`${b.label} (${beds.filter((x) => x.state === b.id).length})`} />
+          ))}
+        </div>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-8 lg:grid-cols-10">
-          {Array.from({ length: TOTAL_BEDS }, (_, i) => i + 1).map((room) => {
-            const p = byRoom.get(room);
-            const confirmed = p && awaitingAdminDischarge(p);
-            return (
-              <button
-                key={room}
-                onClick={() => (p ? ws.openPatient(p.id) : ws.admit(room))}
-                title={p ? `${p.name}${confirmed ? " - discharge confirmed" : ""}` : `Room ${room} is free - click to admit`}
-                className={cx(
-                  "flex h-16 flex-col justify-between rounded-lg p-1.5 text-left text-xs ring-1 transition hover:shadow-md",
-                  !p && "bg-emerald-50 text-emerald-800 ring-emerald-300",
-                  p && !confirmed && "bg-white text-slate-700 ring-slate-200",
-                  confirmed && "bg-sky-50 text-sky-900 ring-sky-300",
-                )}
-              >
+          {beds.map(({ room, patient: p, state: bed, temp }) => (
+            <button
+              key={room}
+              onClick={() => (p ? ws.openPatient(p.id) : ws.admit(room))}
+              title={p ? `${p.name} - ${BED_STATES.find((b) => b.id === bed)!.label}` : `Room ${room} is free - click to admit`}
+              className={cx("flex h-16 flex-col justify-between rounded-lg p-1.5 text-left text-xs transition hover:shadow-md", BED_STATES.find((b) => b.id === bed)!.tile)}
+            >
+              <span className="flex items-center justify-between gap-1">
                 <span className="font-semibold">{room}</span>
-                <span className="truncate">{p ? p.name.split(" ")[0] : "Free +"}</span>
-              </button>
-            );
-          })}
+                {bed === "confirmed" ? (
+                  <span aria-hidden className="text-[10px] font-semibold">✓ Ready</span>
+                ) : temp !== undefined ? (
+                  <span className={cx("font-semibold tabular-nums", bed === "fever" ? "text-red-700" : "text-emerald-700")}>{temp.toFixed(1)}°</span>
+                ) : p ? (
+                  <span className="text-slate-400">—</span>
+                ) : null}
+              </span>
+              <span className="truncate">{p ? p.name.split(" ")[0] : "Free +"}</span>
+            </button>
+          ))}
         </div>
       </Card>
     </>
   );
 }
+
+type BedState = "free" | "fever" | "normal" | "pending" | "confirmed";
+
+/** Tile style per bed state. Colour is always backed by text on the tile (temperature, "—", "Free", "✓ Go"). */
+const BED_STATES: { id: BedState; label: string; swatch: string; tile: string }[] = [
+  { id: "fever", label: "Fever today", swatch: "bg-red-100 ring-1 ring-red-300", tile: "bg-red-50 text-slate-800 ring-1 ring-red-200" },
+  { id: "normal", label: "No fever today", swatch: "bg-white ring-1 ring-slate-300", tile: "bg-white text-slate-800 ring-1 ring-slate-200" },
+  { id: "pending", label: "Temp pending", swatch: "bg-slate-100 ring-1 ring-slate-300", tile: "bg-slate-100 text-slate-600 ring-1 ring-slate-200" },
+  { id: "confirmed", label: "Discharge confirmed", swatch: "bg-sky-100 ring-1 ring-sky-300", tile: "bg-sky-50 text-sky-900 ring-1 ring-sky-300" },
+  { id: "free", label: "Free", swatch: "bg-emerald-50 border border-dashed border-emerald-500", tile: "bg-emerald-50 text-emerald-800 border border-dashed border-emerald-400" },
+];
 
 function Legend({ className, label }: { className: string; label: string }) {
   return (

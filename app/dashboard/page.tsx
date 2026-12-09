@@ -1,9 +1,10 @@
 "use client";
 
 import { AppShell, PageTitle } from "@/components/AppShell";
+import { OutcomeTrend } from "@/components/OutcomeTrend";
 import { Banner, Card, ProgressBar, cx } from "@/components/ui";
 import { MIN_SAMPLE_FOR_RATES, MORTALITY_BENCHMARK, RECOVERY_BENCHMARK, TOTAL_BEDS } from "@/lib/config";
-import { computeStats } from "@/lib/logic";
+import { computeStats, outcomesByDay } from "@/lib/logic";
 import { useStore } from "@/lib/store";
 
 const pct = (v: number | null) => (v === null ? "—" : `${(v * 100).toFixed(1)}%`);
@@ -83,6 +84,10 @@ function Dashboard() {
         <Stat label="Deceased" value={s.deceased} />
         <Stat label="Avg. stay (recovered)" value={s.avgStayDays === null ? "—" : `${s.avgStayDays.toFixed(1)} d`} sub="admission → discharge" />
       </div>
+
+      <Card title="Outcomes per day · last 14 days" className="mb-6">
+        <OutcomeTrend days={outcomesByDay(state, 14)} />
+      </Card>
 
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Today</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

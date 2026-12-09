@@ -101,7 +101,7 @@ export default function Home() {
             <li>As a <b>Nurse</b>, record a temperature for a pending patient (try a patient marked &quot;Fever-free 2/3 days&quot; with a normal reading).</li>
             <li>As a <b>Doctor</b>, that patient now appears in &quot;Ready for visit&quot; and &quot;Eligible for discharge&quot; - record the visit and confirm discharge.</li>
             <li>As <b>Admin</b>, complete the discharge from the queue; the bed frees up and the outcome dashboard updates.</li>
-            <li>Use <b>Advance to next day</b> in the yellow demo bar to simulate the next day&apos;s rounds.</li>
+            <li>Use <b>Demo tools → Advance to next day</b> (top right) to simulate the next day&apos;s rounds.</li>
           </ol>
           <p className="mt-3 text-xs text-slate-500">
             Assumptions: fever = ≥ {FEVER_THRESHOLD_C.toFixed(1)} °C; a patient is eligible for discharge after {FEVER_FREE_DAYS_TO_DISCHARGE} consecutive
