@@ -181,8 +181,10 @@ export function createSeedState(today: string = toISODate(new Date())): AppState
   // ---- Closed cases: 40 recovered, 7 deceased (14.9% mortality - just inside the 15% benchmark) ----
   for (let i = 0; i < 47; i++) {
     const deceased = i % 7 === 3;
-    const admittedOn = addDays(today, -Math.floor(between(12, 60)));
+    // Closed within the last 30 days so the outcome trend chart has recent data.
+    const closedOn = addDays(today, -Math.floor(between(1, 31)));
     const stay = deceased ? Math.floor(between(3, 10)) : Math.floor(between(5, 12));
+    const admittedOn = addDays(closedOn, -stay);
     patients.push({
       id: id("p"),
       name: name(),
@@ -191,7 +193,7 @@ export function createSeedState(today: string = toISODate(new Date())): AppState
       room: Math.floor(between(1, 75)),
       admittedOn,
       status: deceased ? "deceased" : "discharged",
-      closedOn: addDays(admittedOn, stay),
+      closedOn,
       closedBy: deceased ? pick(doctors).id : "ad1",
     });
   }

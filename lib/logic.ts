@@ -140,6 +140,21 @@ export function computeStats(s: AppState): Stats {
   };
 }
 
+/** Closed cases per day for the last `days` days (oldest first), for the outcome trend chart. */
+export function outcomesByDay(s: AppState, days: number): { date: string; recovered: number; deceased: number }[] {
+  const out = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const date = addDays(s.today, -i);
+    const closed = s.patients.filter((p) => p.closedOn === date);
+    out.push({
+      date,
+      recovered: closed.filter((p) => p.status === "discharged").length,
+      deceased: closed.filter((p) => p.status === "deceased").length,
+    });
+  }
+  return out;
+}
+
 // ---------- Validation ----------
 
 export function validateTemperature(raw: string): { ok: true; value: number } | { ok: false; error: string } {
