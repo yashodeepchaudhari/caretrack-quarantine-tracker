@@ -4,12 +4,74 @@ import { useState } from "react";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { Badge, Banner, Button, Card, EmptyState, ProgressBar, cx, inputClass } from "@/components/ui";
 import { PatientStatusBadge, TempValue, useWorkspace } from "@/components/workspace";
-import { TEMP_OVERDUE_HOUR } from "@/lib/config";
+import { HIGH_FEVER_C, TEMP_OVERDUE_HOUR } from "@/lib/config";
 import { currentHour } from "@/lib/date";
-import { activePatients, isFever, readingOn, staffName } from "@/lib/logic";
+import { activePatients, isFever, readingOn, staffName, validateTemperature } from "@/lib/logic";
 import { useStore } from "@/lib/store";
+import type { Patient } from "@/lib/types";
 
 type Filter = "pending" | "done" | "all";
+
+/** Inline entry: type the reading and press Enter. Focus jumps to the next pending patient. */
+function QuickTemp({ patient }: { patient: Patient }) {
+  const { recordTemperature } = useStore();
+  const [raw, setRaw] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const v = validateTemperature(raw);
+  const hint = raw.trim() && v.ok ? (v.value >= HIGH_FEVER_C ? "High fever" : isFever(v.value) ? "Fever" : "Normal") : null;
+
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!v.ok) {
+      setError(v.error);
+      return;
+    }
+    const inputs = Array.from(document.querySelectorAll<HTMLInputElement>("[data-quick-temp]"));
+    const idx = inputs.indexOf(e.currentTarget.querySelector("input")!);
+    if (recordTemperature(patient.id, raw).ok) {
+      setRaw("");
+      setError(null);
+      // This row turns into "Done", so the next pending input now sits at the same index.
+      setTimeout(() => document.querySelectorAll<HTMLInputElement>("[data-quick-temp]")[idx]?.focus(), 50);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col items-end gap-1">
+      <div className="flex items-center gap-2">
+        <div className="relative">
+          <input
+            data-quick-temp
+            aria-label={`Temperature for ${patient.name}, room ${patient.room}`}
+            inputMode="decimal"
+            placeholder="37.0"
+            value={raw}
+            onChange={(e) => {
+              setRaw(e.target.value);
+              setError(null);
+            }}
+            className={cx(
+              "w-24 rounded-lg border bg-white py-1.5 pl-3 pr-8 text-sm tabular-nums shadow-sm outline-none focus:ring-2",
+              error ? "border-red-400 focus:ring-red-500/20" : "border-slate-300 focus:border-teal-600 focus:ring-teal-600/20",
+              hint && hint !== "Normal" && "text-red-700",
+            )}
+          />
+          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">°C</span>
+        </div>
+        <Button size="sm" type="submit">
+          Save
+        </Button>
+      </div>
+      {error ? (
+        <p className="max-w-56 text-right text-xs font-medium text-red-700">{error}</p>
+      ) : hint ? (
+        <p className={cx("text-xs font-medium", hint === "Normal" ? "text-emerald-700" : "text-red-700")}>
+          {hint === "Normal" ? "✓ Normal" : `▲ ${hint}`} · press Enter
+        </p>
+      ) : null}
+    </form>
+  );
+}
 
 function NurseChecklist() {
   const { state } = useStore();
@@ -34,7 +96,7 @@ function NurseChecklist() {
 
   return (
     <>
-      <PageTitle title="Today's temperature checklist" subtitle="Every admitted patient needs exactly one reading per day. Pending patients are listed first." />
+      <PageTitle title="Today's temperature checklist" subtitle="Every admitted patient needs exactly one reading per day. Type the temperature and press Enter - the cursor moves to the next patient." />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
         <Card className="sm:col-span-2">
@@ -125,11 +187,9 @@ function NurseChecklist() {
                       </Button>
                     </div>
                   ) : (
-                    <div className="ml-auto flex items-center gap-3">
-                      <span className="hidden sm:inline-flex"><Badge tone="warning">Pending</Badge></span>
-                      <Button size="sm" onClick={() => ws.recordTemp(p)}>
-                        Record temp
-                      </Button>
+                    <div className="ml-auto flex items-start gap-3">
+                      <span className="mt-1.5 hidden sm:inline-flex"><Badge tone="warning">Pending</Badge></span>
+                      <QuickTemp patient={p} />
                     </div>
                   )}
                 </li>
